@@ -6,61 +6,32 @@
 //
 
 import SwiftUI
-import SwiftData
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
-
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
+        GeometryReader { geometry in
+            let totalWidth = geometry.size.width
+            
+            HStack(spacing: 0) {
+                // --- 1. 아이콘 바 영역(50) ---
+                IconBarView()
+                // --- 2. 프로젝트 영역(200) ---
+                if totalWidth > 450 {
+                    ProjectBarView()
                 }
-                .onDelete(perform: deleteItems)
-            }
-#if os(macOS)
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
-#endif
-            .toolbar {
-#if os(iOS)
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-#endif
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
+                // --- 3. TODO 영역(min:200) ---
+                TodoView()
+                if totalWidth > 650 {
+                    // --- 4. TODO 상세 영역(200) ---
+                    TodoDetailView()
                 }
             }
-        } detail: {
-            Text("Select an item")
+//            .animation(.easeInOut, value: totalWidth) // 크기 변화 시 부드럽게
         }
-    }
-
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
-            }
-        }
+        .frame(minWidth: 250, minHeight: 500)
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
 }
